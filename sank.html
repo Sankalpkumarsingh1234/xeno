@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TransactValidate — Transaction Data Validation Platform</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-primary:#ffffff;--bg-secondary:#f8f9fa;--bg-tertiary:#f1f3f5;
+  --text-primary:#1a1a1a;--text-secondary:#6b7280;--text-muted:#9ca3af;
+  --border:#e5e7eb;--border-hover:#d1d5db;
+  --blue:#185FA5;--blue-dark:#0C447C;--blue-light:#E6F1FB;--blue-text:#185FA5;
+  --green:#3B6D11;--green-dark:#27500A;--green-light:#EAF3DE;--green-text:#3B6D11;
+  --red:#A32D2D;--red-light:#FCEBEB;--red-text:#A32D2D;
+  --amber:#854F0B;--amber-light:#FAEEDA;--amber-text:#854F0B;
+  --success-bg:#EAF3DE;--success-text:#3B6D11;
+  --warn-bg:#FAEEDA;--warn-text:#854F0B;
+  --danger-bg:#FCEBEB;--danger-text:#A32D2D;
+  --info-bg:#E6F1FB;--info-text:#185FA5;
+  --radius:8px;--radius-lg:12px;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --mono:'SF Mono','Fira Code',monospace;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg-primary:#1c1c1e;--bg-secondary:#2c2c2e;--bg-tertiary:#141414;
+    --text-primary:#f2f2f7;--text-secondary:#aeaeb2;--text-muted:#636366;
+    --border:#3a3a3c;--border-hover:#48484a;
+    --blue:#4A9EE8;--blue-dark:#378ADD;--blue-light:#0C3154;--blue-text:#7BBCF0;
+    --green:#97C459;--green-dark:#639922;--green-light:#172F07;--green-text:#A8D070;
+    --red:#F09595;--red-light:#2A1010;--red-text:#F09595;
+    --amber:#EF9F27;--amber-light:#261500;--amber-text:#FAC775;
+    --success-bg:#172F07;--success-text:#97C459;
+    --warn-bg:#261500;--warn-text:#EF9F27;
+    --danger-bg:#2A1010;--danger-text:#F09595;
+    --info-bg:#0C3154;--info-text:#7BBCF0;
+  }
+}
+body{font-family:var(--font);background:var(--bg-tertiary);color:var(--text-primary);font-size:15px;line-height:1.6}
+.topbar{background:var(--bg-primary);border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;text-decoration:none;color:var(--text-primary)}
+.logo-icon{width:32px;height:32px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px}
+.badge{font-size:11px;background:var(--info-bg);color:var(--info-text);padding:3px 8px;border-radius:20px;font-weight:500}
+.status-bar{font-size:13px;color:var(--text-secondary)}
+.main{max-width:920px;margin:0 auto;padding:2rem 1rem 4rem}
+.hero{text-align:center;padding:2.5rem 0 1.5rem}
+.hero h1{font-size:28px;font-weight:600;margin-bottom:8px;letter-spacing:-0.5px}
+.hero p{color:var(--text-secondary);font-size:15px;max-width:540px;margin:0 auto}
+.card{background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.5rem;margin-bottom:1rem}
+.card-title{font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:1.25rem;display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.6px}
+.card-title i{font-size:15px}
+.upload-zone{border:2px dashed var(--border-hover);border-radius:var(--radius-lg);padding:3rem 2rem;text-align:center;cursor:pointer;transition:all .15s;user-select:none}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--blue);background:var(--blue-light)}
+.upload-zone i.big{font-size:40px;color:var(--text-muted);margin-bottom:12px;display:block}
+.upload-zone h3{font-size:16px;font-weight:500;margin-bottom:6px}
+.upload-zone p{color:var(--text-secondary);font-size:13px}
+.file-chip{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:var(--radius);background:var(--bg-secondary);border:1px solid var(--border);font-size:13px;margin-top:12px;color:var(--text-primary)}
+.file-chip i{color:var(--green);font-size:16px}
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:1.25rem}
+.tab{padding:9px 18px;font-size:13px;cursor:pointer;border:none;border-bottom:2px solid transparent;color:var(--text-secondary);background:none;font-family:var(--font);font-weight:500;transition:all .1s;margin-bottom:-1px}
+.tab:hover{color:var(--text-primary)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;font-weight:500;color:var(--text-secondary);margin-bottom:5px}
+.field input,.field select{width:100%;padding:8px 11px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-primary);color:var(--text-primary);font-size:13px;font-family:var(--font);outline:none;transition:border-color .15s}
+.field input:focus,.field select:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-light)}
+.config-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.country-row{display:flex;gap:8px;align-items:flex-end;margin-bottom:10px}
+.country-row .field{flex:1;margin:0}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius);border:1px solid var(--border-hover);background:var(--bg-secondary);color:var(--text-primary);font-size:13px;cursor:pointer;font-family:var(--font);font-weight:500;transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--bg-tertiary)}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.primary:hover{background:var(--blue-dark)}
+.btn.success{background:var(--green);color:#fff;border-color:var(--green)}
+.btn.success:hover{background:var(--green-dark)}
+.btn.danger{background:transparent;color:var(--red-text);border-color:var(--red-text)}
+.btn.danger:hover{background:var(--danger-bg)}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.actions{display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500}
+.tag.pass{background:var(--success-bg);color:var(--success-text)}
+.tag.fail{background:var(--danger-bg);color:var(--danger-text)}
+.tag.warn{background:var(--warn-bg);color:var(--warn-text)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1rem}
+.stat{background:var(--bg-secondary);border-radius:var(--radius);padding:1rem;text-align:center}
+.stat-num{font-size:26px;font-weight:600}
+.stat-label{font-size:12px;color:var(--text-secondary);margin-top:2px}
+.stat-num.green{color:var(--green)}
+.stat-num.red{color:var(--red)}
+.stat-num.amber{color:var(--amber)}
+.progress-bar{height:7px;background:var(--bg-secondary);border-radius:4px;overflow:hidden;margin:8px 0}
+.progress-fill{height:100%;background:var(--blue);border-radius:4px;transition:width .5s ease}
+.result-table{width:100%;border-collapse:collapse;font-size:13px}
+.result-table th{text-align:left;padding:9px 12px;background:var(--bg-secondary);font-weight:600;font-size:11px;color:var(--text-secondary);border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.4px}
+.result-table td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+.result-table tr:last-child td{border-bottom:none}
+.result-table tr:hover td{background:var(--bg-secondary)}
+.error-list{font-size:12px;color:var(--danger-text)}
+.error-list span{display:block;line-height:1.5}
+.warn-list{font-size:12px;color:var(--warn-text)}
+.warn-list span{display:block;line-height:1.5}
+.divider{height:1px;background:var(--border);margin:1.25rem 0}
+.section-label{font-size:12px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.chunk-info{background:var(--info-bg);border-radius:var(--radius);padding:10px 14px;font-size:13px;margin-top:8px;display:flex;align-items:center;gap:10px;color:var(--info-text)}
+.mono{font-family:var(--mono);font-size:12px}
+.help-text{font-size:12px;color:var(--text-muted);margin-top:4px}
+.hidden{display:none}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius)}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="logo" href="#">
+    <div class="logo-icon"><i class="ti ti-table-check"></i></div>
+    TransactValidate
+    <span class="badge">v1.0</span>
+  </a>
+  <div style="display:flex;gap:10px;align-items:center">
+    <span class="status-bar" id="status-bar">No file loaded</span>
+    <button class="btn sm" onclick="resetAll()"><i class="ti ti-refresh"></i> Reset</button>
+    <button class="btn sm" onclick="loadSample()"><i class="ti ti-database"></i> Load sample</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="hero">
+    <h1>Transaction Data Validation &amp; Processing</h1>
+    <p>Upload CSV datasets with order, product &amp; payment data — validate, clean, split, and export in seconds</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-upload"></i> 1 — Upload dataset</div>
+    <div class="upload-zone" id="dropzone"
+         onclick="document.getElementById('filein').click()"
+         ondragover="onDragOver(event)" ondragleave="onDragLeave()" ondrop="onDrop(event)">
+      <i class="ti ti-file-spreadsheet big"></i>
+      <h3>Drop a CSV file here, or click to browse</h3>
+      <p>Accepts order-level, product-level and payment mode data · UTF-8 CSV · Up to 50 MB</p>
+    </div>
+    <input type="file" id="filein" accept=".csv" style="display:none" onchange="loadFile(event)">
+    <div id="file-chip-area"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-settings-2"></i> 2 — Validation configuration</div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('phone',this)">Phone rules</button>
+      <button class="tab" onclick="switchTab('datetime',this)">Date &amp; time</button>
+      <button class="tab" onclick="switchTab('fields',this)">Column mapping</button>
+      <button class="tab" onclick="switchTab('chunks',this)">Output &amp; chunking</button>
+    </div>
+
+    <div id="tab-phone">
+      <p class="help-text" style="margin-bottom:14px">Set digit-length rules per country code.</p>
+      <div id="country-rules"></div>
+      <button class="btn" onclick="addCountry()"><i class="ti ti-plus"></i> Add country rule</button>
+    </div>
+
+    <div id="tab-datetime" class="hidden">
+      <div class="config-grid">
+        <div class="field"><label>Date format</label>
+          <select id="date-fmt">
+            <option value="YYYY-MM-DD">YYYY-MM-DD (ISO 8601)</option>
+            <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+            <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+            <option value="DD-MM-YYYY">DD-MM-YYYY</option>
+            <option value="YYYY/MM/DD">YYYY/MM/DD</option>
+          </select>
+        </div>
+        <div class="field"><label>Time format</label>
+          <select id="time-fmt">
+            <option value="HH:mm:ss">HH:mm:ss (24h)</option>
+            <option value="HH:mm">HH:mm (24h, no seconds)</option>
+            <option value="hh:mm:ss a">hh:mm:ss AM/PM</option>
+            <option value="hh:mm a">hh:mm AM/PM</option>
+          </select>
+        </div>
+        <div class="field"><label>Timezone handling</label>
+          <select id="tz">
+            <option value="ignore">Ignore timezone info</option>
+            <option value="require">Require UTC offset</option>
+            <option value="normalize">Normalize to UTC</option>
+          </select>
+        </div>
+        <div class="field"><label>Future date policy</label>
+          <select id="future-dates">
+            <option value="no">Reject future dates</option>
+            <option value="yes">Allow future dates</option>
+            <option value="warn">Flag as warning (allow)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-fields" class="hidden">
+      <p class="help-text" style="margin-bottom:14px">Map your CSV column headers to schema fields. Leave blank to skip.</p>
+      <div class="config-grid">
+        <div>
+          <p class="section-label">Order fields</p>
+          <div class="field"><label>Order ID</label><input id="col-orderid" value="order_id"></div>
+          <div class="field"><label>Order date</label><input id="col-orderdate" value="order_date"></div>
+          <div class="field"><label>Customer phone</label><input id="col-phone" value="phone"></div>
+          <div class="field"><label>Country code</label><input id="col-country" value="country"></div>
+          <div class="field"><label>Customer email</label><input id="col-email" value="email"></div>
+          <div class="field"><label>Order time (optional)</label><input id="col-ordertime" value="order_time"></div>
+        </div>
+        <div>
+          <p class="section-label">Product &amp; payment fields</p>
+          <div class="field"><label>Product ID</label><input id="col-pid" value="product_id"></div>
+          <div class="field"><label>Product name</label><input id="col-pname" value="product_name"></div>
+          <div class="field"><label>Quantity</label><input id="col-qty" value="quantity"></div>
+          <div class="field"><label>Unit price</label><input id="col-price" value="price"></div>
+          <div class="field"><label>Payment mode</label><input id="col-pay" value="payment_mode"></div>
+          <div class="field"><label>Currency (optional)</label><input id="col-currency" value="currency"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-chunks" class="hidden">
+      <div class="config-grid">
+        <div class="field"><label>Chunk size (rows per file)</label>
+          <input type="number" id="chunk-size" value="1000" min="100" max="100000">
+          <div class="help-text">Large datasets split into files of this size.</div>
+        </div>
+        <div class="field"><label>Output delimiter</label>
+          <select id="out-fmt">
+            <option value="csv">Comma — CSV (.csv)</option>
+            <option value="tsv">Tab — TSV (.tsv)</option>
+          </select>
+        </div>
+        <div class="field"><label>Append validation status column?</label>
+          <select id="include-status">
+            <option value="yes">Yes — add _validation_status</option>
+            <option value="no">No — clean output only</option>
+          </select>
+        </div>
+        <div class="field"><label>Invalid row export</label>
+          <select id="export-invalid">
+            <option value="separate">Separate error file</option>
+            <option value="flagged">Flag in same file</option>
+            <option value="no">Exclude invalid rows</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <button class="btn primary" onclick="runValidation()" id="run-btn" disabled>
+        <i class="ti ti-play"></i> Run validation
+      </button>
+      <span style="font-size:13px;color:var(--text-secondary)" id="run-hint">Upload a file first</span>
+    </div>
+  </div>
+
+  <div class="card hidden" id="step-results">
+    <div class="card-title"><i class="ti ti-chart-bar"></i> 3 — Validation results</div>
+    <div class="stats" id="stats-area"></div>
+    <div class="progress-bar"><div class="progress-fill" id="pass-bar" style="width:0%"></div></div>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:1.25rem" id="pass-label"></p>
+    <p class="section-label">Row report <span id="row-count" style="font-weight:400;text-transform:none;letter-spacing:0"></span></p>
+    <div class="table-wrap">
+      <table class="result-table">
+        <thead><tr><th style="width:50px">#</th><th style="width:160px">Order ID</th><th style="width:90px">Status</th><th>Issues found</th></tr></thead>
+        <tbody id="result-tbody"></tbody>
+      </table>
+    </div>
+    <div class="divider"></div>
+    <p class="section-label">Downloads</p>
+    <div class="actions" id="dl-area"></div>
+  </div>
+</div>
+
+<script>
+var parsedData=[], headers=[], fileName='';
+var countryRules=[
+  {code:'SG',digits:8},{code:'IN',digits:10},{code:'US',digits:10},
+  {code:'GB',digits:10},{code:'MY',digits:10},{code:'AU',digits:9},
+  {code:'PH',digits:10},{code:'ID',digits:10},{code:'TH',digits:9},{code:'CN',digits:11}
+];
+
+function onDragOver(e){e.preventDefault();document.getElementById('dropzone').classList.add('drag')}
+function onDragLeave(){document.getElementById('dropzone').classList.remove('drag')}
+function onDrop(e){e.preventDefault();onDragLeave();var f=e.dataTransfer.files[0];if(f)processFile(f)}
+function loadFile(e){processFile(e.target.files[0])}
+
+function processFile(f){
+  if(!f)return;
+  if(!f.name.toLowerCase().endsWith('.csv')){alert('Please upload a .csv file');return}
+  fileName=f.name; setStatus('Parsing '+f.name+' …');
+  var r=new FileReader();
+  r.onload=function(ev){
+    var lines=ev.target.result.split(/\r?\n/).filter(function(l){return l.trim()});
+    headers=parseLine(lines[0]);
+    parsedData=lines.slice(1).map(function(l){return parseLine(l)});
+    setStatus(parsedData.length.toLocaleString()+' rows loaded');
+    document.getElementById('run-btn').disabled=false;
+    document.getElementById('run-hint').textContent=parsedData.length.toLocaleString()+' rows × '+headers.length+' columns ready';
+    document.getElementById('file-chip-area').innerHTML='<div class="file-chip"><i class="ti ti-file-check"></i>'+f.name+' · '+parsedData.length.toLocaleString()+' rows · '+headers.length+' columns</div>';
+  };
+  r.readAsText(f,'UTF-8');
+}
+
+function parseLine(line){
+  var result=[],cur='',inQ=false;
+  for(var i=0;i<line.length;i++){
+    var c=line[i];
+    if(c==='"'){inQ=!inQ}
+    else if(c===','&&!inQ){result.push(cur.trim());cur=''}
+    else{cur+=c}
+  }
+  result.push(cur.trim());return result;
+}
+
+function renderCountryRules(){
+  var el=document.getElementById('country-rules');el.innerHTML='';
+  countryRules.forEach(function(r,i){
+    var row=document.createElement('div');row.className='country-row';
+    row.innerHTML='<div class="field"><label>Country code</label><input value="'+r.code+'" style="text-transform:uppercase" onchange="countryRules['+i+'].code=this.value.toUpperCase()"></div>'+
+      '<div class="field"><label>Required digits</label><input type="number" value="'+r.digits+'" min="4" max="15" onchange="countryRules['+i+'].digits=parseInt(this.value)||10"></div>'+
+      '<button class="btn danger sm" onclick="removeCountry('+i+')"><i class="ti ti-trash"></i></button>';
+    el.appendChild(row);
+  });
+}
+function addCountry(){countryRules.push({code:'',digits:10});renderCountryRules()}
+function removeCountry(i){countryRules.splice(i,1);renderCountryRules()}
+renderCountryRules();
+
+function switchTab(name,btn){
+  ['phone','datetime','fields','chunks'].forEach(function(t){
+    document.getElementById('tab-'+t).classList.toggle('hidden',t!==name);
+  });
+  document.querySelectorAll('.tab').forEach(function(b){b.classList.remove('active')});
+  if(btn)btn.classList.add('active');
+}
+
+function colIndex(id){
+  var val=document.getElementById(id).value.trim().toLowerCase();
+  if(!val)return -1;
+  return headers.findIndex(function(h){return h.trim().toLowerCase()===val});
+}
+function setStatus(msg){document.getElementById('status-bar').textContent=msg}
+
+function validatePhone(val,country){
+  if(!val||!val.trim())return{e:'Missing phone number'};
+  var digits=val.replace(/\D/g,'');
+  var rule=countryRules.find(function(r){return r.code.toUpperCase()===(country||'').trim().toUpperCase()});
+  if(rule){if(digits.length!==rule.digits)return{e:'Phone must be '+rule.digits+' digits for '+rule.code+' (got '+digits.length+')'}}
+  else if(digits.length<7||digits.length>15)return{e:'Phone digits out of range 7–15 (got '+digits.length+')'};
+  return null;
+}
+
+function validateDate(val){
+  if(!val||!val.trim())return{e:'Missing date'};
+  var v=val.trim(),fmt=document.getElementById('date-fmt').value,ok=false;
+  if(fmt==='YYYY-MM-DD')ok=/^\d{4}-\d{2}-\d{2}$/.test(v);
+  else if(fmt==='DD/MM/YYYY')ok=/^\d{2}\/\d{2}\/\d{4}$/.test(v);
+  else if(fmt==='MM/DD/YYYY')ok=/^\d{2}\/\d{2}\/\d{4}$/.test(v);
+  else if(fmt==='DD-MM-YYYY')ok=/^\d{2}-\d{2}-\d{4}$/.test(v);
+  else if(fmt==='YYYY/MM/DD')ok=/^\d{4}\/\d{2}\/\d{2}$/.test(v);
+  if(!ok)return{e:'Date "'+v+'" does not match '+fmt};
+  var d=new Date(v.replace(/(\d{2})\/(\d{2})\/(\d{4})/,'$3-$2-$1').replace(/(\d{2})-(\d{2})-(\d{4})/,'$3-$2-$1'));
+  if(isNaN(d.getTime()))return{e:'Unparseable date: '+v};
+  var fd=document.getElementById('future-dates').value;
+  if(fd==='no'&&d>new Date())return{e:'Future date not allowed: '+v};
+  if(fd==='warn'&&d>new Date())return{w:'Future date flagged: '+v};
+  return null;
+}
+
+function validateTime(val){
+  if(!val||!val.trim())return null;
+  var v=val.trim(),fmt=document.getElementById('time-fmt').value,ok=false;
+  if(fmt==='HH:mm:ss')ok=/^\d{2}:\d{2}:\d{2}$/.test(v);
+  else if(fmt==='HH:mm')ok=/^\d{2}:\d{2}$/.test(v);
+  else if(fmt==='hh:mm:ss a')ok=/^\d{1,2}:\d{2}:\d{2}\s?(AM|PM)$/i.test(v);
+  else if(fmt==='hh:mm a')ok=/^\d{1,2}:\d{2}\s?(AM|PM)$/i.test(v);
+  if(!ok)return{e:'Time "'+v+'" does not match '+fmt};
+  return null;
+}
+
+function validateEmail(val){
+  if(!val||!val.trim())return null;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val.trim()))return{e:'Invalid email: '+val.trim()};
+  return null;
+}
+
+function validatePrice(val){
+  if(!val||!val.trim())return{e:'Missing price'};
+  var n=parseFloat(val.replace(/[,$€£¥]/g,''));
+  if(isNaN(n))return{e:'Price is not a number: '+val};
+  if(n<0)return{e:'Negative price: '+val};
+  return null;
+}
+
+function validateQty(val){
+  if(!val||!val.trim())return{e:'Missing quantity'};
+  var n=Number(val);
+  if(!Number.isInteger(n)||n<=0)return{e:'Quantity must be positive integer (got '+val+')'};
+  return null;
+}
+
+var VALID_PAYMENT_MODES=['cash','card','credit','debit','credit card','debit card','upi','netbanking',
+  'net banking','paypal','stripe','bank transfer','bank_transfer','cheque','check','cod',
+  'cash on delivery','wallet','crypto','eft','wire transfer','wire_transfer','bnpl','voucher'];
+
+function validatePayMode(val){
+  if(!val||!val.trim())return{e:'Missing payment mode'};
+  if(!VALID_PAYMENT_MODES.includes(val.trim().toLowerCase()))return{w:'Unrecognised payment mode: "'+val.trim()+'"'};
+  return null;
+}
+
+function validateCurrency(val){
+  if(!val||!val.trim())return null;
+  if(!/^[A-Z]{3}$/.test(val.trim()))return{w:'Currency should be 3-letter ISO code (got "'+val.trim()+'")'};
+  return null;
+}
+
+function runValidation(){
+  if(!parsedData.length){alert('No data loaded.');return}
+  var btn=document.getElementById('run-btn');
+  btn.disabled=true;btn.innerHTML='<i class="ti ti-loader-2"></i> Validating…';
+  setTimeout(doValidate,60);
+}
+
+function doValidate(){
+  var cols={
+    orderId:colIndex('col-orderid'),orderDate:colIndex('col-orderdate'),
+    orderTime:colIndex('col-ordertime'),phone:colIndex('col-phone'),
+    country:colIndex('col-country'),email:colIndex('col-email'),
+    pid:colIndex('col-pid'),pname:colIndex('col-pname'),
+    qty:colIndex('col-qty'),price:colIndex('col-price'),
+    pay:colIndex('col-pay'),currency:colIndex('col-currency')
+  };
+  var results=parsedData.map(function(row,idx){
+    var errors=[],warns=[];
+    function push(res){if(res){if(res.e)errors.push(res.e);else if(res.w)warns.push(res.w)}}
+    if(cols.orderId>=0&&!row[cols.orderId])errors.push('Missing order ID');
+    if(cols.orderDate>=0)push(validateDate(row[cols.orderDate]));
+    if(cols.orderTime>=0&&row[cols.orderTime])push(validateTime(row[cols.orderTime]));
+    if(cols.phone>=0)push(validatePhone(row[cols.phone],cols.country>=0?row[cols.country]:''));
+    if(cols.email>=0)push(validateEmail(row[cols.email]));
+    if(cols.pid>=0&&!row[cols.pid])errors.push('Missing product ID');
+    if(cols.pname>=0&&!row[cols.pname])warns.push('Missing product name');
+    if(cols.qty>=0)push(validateQty(row[cols.qty]));
+    if(cols.price>=0)push(validatePrice(row[cols.price]));
+    if(cols.pay>=0)push(validatePayMode(row[cols.pay]));
+    if(cols.currency>=0)push(validateCurrency(row[cols.currency]));
+    var status=errors.length?'FAIL':warns.length?'WARN':'PASS';
+    return{row:idx+1,orderId:cols.orderId>=0?(row[cols.orderId]||'—'):'Row '+(idx+1),status:status,errors:errors,warns:warns,data:row};
+  });
+  renderResults(results);buildDownloads(results);
+  var btn=document.getElementById('run-btn');
+  btn.disabled=false;btn.innerHTML='<i class="ti ti-play"></i> Run validation';
+  var pass=results.filter(function(r){return r.status==='PASS'}).length;
+  var fail=results.filter(function(r){return r.status==='FAIL'}).length;
+  setStatus('Done — '+pass.toLocaleString()+' passed, '+fail.toLocaleString()+' failed');
+}
+
+function renderResults(results){
+  var pass=results.filter(function(r){return r.status==='PASS'}).length;
+  var fail=results.filter(function(r){return r.status==='FAIL'}).length;
+  var warn=results.filter(function(r){return r.status==='WARN'}).length;
+  var pct=results.length?Math.round(pass/results.length*100):0;
+  document.getElementById('stats-area').innerHTML=
+    '<div class="stat"><div class="stat-num">'+results.length.toLocaleString()+'</div><div class="stat-label">Total rows</div></div>'+
+    '<div class="stat"><div class="stat-num green">'+pass.toLocaleString()+'</div><div class="stat-label">Valid</div></div>'+
+    '<div class="stat"><div class="stat-num red">'+fail.toLocaleString()+'</div><div class="stat-label">Invalid</div></div>'+
+    '<div class="stat"><div class="stat-num amber">'+warn.toLocaleString()+'</div><div class="stat-label">Warnings</div></div>';
+  document.getElementById('pass-bar').style.width=pct+'%';
+  document.getElementById('pass-label').textContent=pct+'% of rows passed all checks';
+  var show=results.slice(0,500);
+  document.getElementById('row-count').textContent='(showing '+Math.min(500,results.length)+' of '+results.length.toLocaleString()+')';
+  document.getElementById('result-tbody').innerHTML=show.map(function(r){
+    var cls=r.status==='PASS'?'pass':r.status==='WARN'?'warn':'fail';
+    var icon=r.status==='PASS'?'ti-check':r.status==='WARN'?'ti-alert-triangle':'ti-x';
+    var label=r.status==='PASS'?'Pass':r.status==='WARN'?'Warn':'Fail';
+    var errHtml=r.errors.map(function(e){return'<span class="error-list"><span>⚑ '+e+'</span></span>'}).join('');
+    var warnHtml=r.warns.map(function(w){return'<span class="warn-list"><span>△ '+w+'</span></span>'}).join('');
+    return'<tr><td style="color:var(--text-muted);font-size:12px">'+r.row+'</td><td class="mono">'+r.orderId+'</td>'+
+      '<td><span class="tag '+cls+'"><i class="ti '+icon+'" style="font-size:11px"></i> '+label+'</span></td>'+
+      '<td>'+errHtml+warnHtml+'</td></tr>';
+  }).join('');
+  document.getElementById('step-results').classList.remove('hidden');
+  document.getElementById('step-results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function buildDownloads(results){
+  var chunkSize=parseInt(document.getElementById('chunk-size').value)||1000;
+  var includeStatus=document.getElementById('include-status').value==='yes';
+  var exportInvalid=document.getElementById('export-invalid').value;
+  var isTSV=document.getElementById('out-fmt').value==='tsv';
+  var delim=isTSV?'\t':',';var ext=isTSV?'.tsv':'.csv';
+  var baseName=fileName.replace(/\.csv$/i,'');
+  var validRows=results.filter(function(r){return r.status==='PASS'||r.status==='WARN'});
+  var invalidRows=results.filter(function(r){return r.status==='FAIL'});
+  var outputHeaders=includeStatus?headers.concat(['_validation_status','_validation_notes']):headers;
+  var hdrLine=outputHeaders.join(delim);
+  function rowToLine(r){
+    var cells=r.data.map(function(v){return v.indexOf(delim)>=0||v.indexOf('"')>=0?'"'+v.replace(/"/g,'""')+'"':v});
+    if(includeStatus){cells.push(r.status);cells.push([...r.errors,...r.warns].join(' | '))}
+    return cells.join(delim);
+  }
+  function makeCSV(rows){return[hdrLine].concat(rows.map(rowToLine)).join('\n')}
+  var area=document.getElementById('dl-area');area.innerHTML='';
+  var chunks=[];
+  for(var i=0;i<validRows.length;i+=chunkSize)chunks.push(validRows.slice(i,i+chunkSize));
+  if(chunks.length===0){
+    var p=document.createElement('p');p.style.cssText='font-size:13px;color:var(--text-secondary)';
+    p.textContent='No valid rows to export.';area.appendChild(p);
+  } else {
+    chunks.forEach(function(chunk,idx){
+      var name=chunks.length>1?baseName+'_valid_chunk'+(idx+1)+'of'+chunks.length+ext:baseName+'_validated'+ext;
+      var btn=document.createElement('button');btn.className='btn success';
+      btn.innerHTML='<i class="ti ti-download"></i> '+(chunks.length>1?'Chunk '+(idx+1)+'/'+chunks.length+' ('+chunk.length.toLocaleString()+' rows)':'Download validated file ('+chunk.length.toLocaleString()+' rows)');
+      btn.onclick=(function(c,n){return function(){downloadText(makeCSV(c),n,'text/csv')}})(chunk,name);
+      area.appendChild(btn);
+    });
+    if(chunks.length>1){
+      var info=document.createElement('div');info.className='chunk-info';
+      info.innerHTML='<i class="ti ti-layers-intersect" style="font-size:20px"></i><span>'+validRows.length.toLocaleString()+' valid rows split into <strong>'+chunks.length+' files</strong> of up to '+chunkSize.toLocaleString()+' rows each.</span>';
+      area.appendChild(info);
+    }
+  }
+  if(invalidRows.length&&exportInvalid==='separate'){
+    var ebtn=document.createElement('button');ebtn.className='btn danger';
+    ebtn.innerHTML='<i class="ti ti-download"></i> Error report ('+invalidRows.length.toLocaleString()+' rows)';
+    ebtn.onclick=function(){
+      var orig=document.getElementById('include-status').value;
+      document.getElementById('include-status').value='yes';
+      var csv=makeCSV(invalidRows);
+      document.getElementById('include-status').value=orig;
+      downloadText(csv,baseName+'_errors'+ext,'text/csv');
+    };
+    area.appendChild(ebtn);
+  }
+  var sbtn=document.createElement('button');sbtn.className='btn';
+  sbtn.innerHTML='<i class="ti ti-download"></i> Validation summary (JSON)';
+  sbtn.onclick=function(){
+    var summary={file:fileName,validated_at:new Date().toISOString(),total_rows:results.length,
+      passed:results.filter(function(r){return r.status==='PASS'}).length,
+      warnings:results.filter(function(r){return r.status==='WARN'}).length,
+      failed:results.filter(function(r){return r.status==='FAIL'}).length,
+      pass_rate_pct:Math.round(results.filter(function(r){return r.status==='PASS'}).length/results.length*100),
+      config:{date_format:document.getElementById('date-fmt').value,time_format:document.getElementById('time-fmt').value,
+        future_dates:document.getElementById('future-dates').value,chunk_size:parseInt(document.getElementById('chunk-size').value),country_rules:countryRules},
+      errors:results.filter(function(r){return r.status==='FAIL'}).slice(0,200).map(function(r){return{row:r.row,order_id:r.orderId,errors:r.errors}})};
+    downloadText(JSON.stringify(summary,null,2),baseName+'_validation_summary.json','application/json');
+  };
+  area.appendChild(sbtn);
+}
+
+function downloadText(content,name,mime){
+  var blob=new Blob([content],{type:mime+';charset=utf-8;'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);document.body.removeChild(a)},100);
+}
+
+function loadSample(){
+  var header='order_id,order_date,order_time,phone,country,email,product_id,product_name,quantity,price,payment_mode,currency';
+  var rows=[
+    'ORD001,2024-03-15,14:30:00,98765432,SG,alice@example.com,P001,Widget A,2,29.99,card,SGD',
+    'ORD002,2024-13-45,10:00:00,9876543210,IN,bob@example.com,P002,Gadget B,1,59.99,UPI,INR',
+    'ORD003,2024-06-01,09:15:00,1234567890,US,carol@example.com,P003,Device C,3,15.00,paypal,USD',
+    'ORD004,2024-06-02,,,AU,dave@example,P004,Tool D,0,−10.00,barter,AUD',
+    'ORD005,2024-07-10,16:45:00,81234567,SG,eve@example.com,P005,Sensor E,1,99.00,cash,SGD',
+    'ORD006,2024-08-20,11:00:00,07911123456,GB,frank@example.com,P006,Module F,2,45.50,debit,GBP',
+    'ORD007,2024-09-05,08:30:00,9123456789,IN,,P007,Kit G,5,12.00,netbanking,INR',
+    'ORD008,2025-01-01,23:59:00,0412345678,AU,hana@example.com,P008,Pack H,1,200.00,bank transfer,AUD',
+    'ORD009,2024-11-11,12:00:00,+60112345678,MY,ivan@example.com,,Widget I,2,35.00,wallet,MYR',
+    'ORD010,2024-12-25,00:00:00,0212345678,TH,jane@example.com,P010,Box J,10,8.99,cod,THB'
+  ];
+  var csv=[header].concat(rows).join('\n');
+  var blob=new Blob([csv],{type:'text/csv'});
+  processFile(new File([blob],'sample_transactions.csv',{type:'text/csv'}));
+}
+
+function resetAll(){
+  parsedData=[];headers=[];fileName='';
+  document.getElementById('filein').value='';
+  document.getElementById('file-chip-area').innerHTML='';
+  document.getElementById('step-results').classList.add('hidden');
+  document.getElementById('run-btn').disabled=true;
+  document.getElementById('run-hint').textContent='Upload a file first';
+  setStatus('No file loaded');
+}
+</script>
+</body>
+</html>
