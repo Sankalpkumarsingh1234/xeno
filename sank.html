@@ -152,6 +152,8 @@ body{font-family:var(--font);background:var(--bg-tertiary);color:var(--text-prim
       <button class="tab active" onclick="switchTab('phone',this)">Phone rules</button>
       <button class="tab" onclick="switchTab('datetime',this)">Date &amp; time</button>
       <button class="tab" onclick="switchTab('fields',this)">Column mapping</button>
+      <button class="tab" onclick="switchTab('cleaning',this)">Data cleaning</button>
+      <button class="tab" onclick="switchTab('custom',this)">Custom rules</button>
       <button class="tab" onclick="switchTab('chunks',this)">Output &amp; chunking</button>
     </div>
 
@@ -218,6 +220,56 @@ body{font-family:var(--font);background:var(--bg-tertiary);color:var(--text-prim
           <div class="field"><label>Payment mode</label><input id="col-pay" value="payment_mode"></div>
           <div class="field"><label>Currency (optional)</label><input id="col-currency" value="currency"></div>
         </div>
+      </div>
+    </div>
+
+    <div id="tab-cleaning" class="hidden">
+      <p class="help-text" style="margin-bottom:14px">Automatically clean and normalize data before validation.</p>
+      <div class="config-grid">
+        <div class="field"><label>Trim whitespace</label>
+          <select id="clean-trim">
+            <option value="yes">Yes — trim all fields</option>
+            <option value="no">No — keep original</option>
+          </select>
+        </div>
+        <div class="field"><label>Text case normalization</label>
+          <select id="clean-case">
+            <option value="none">No change</option>
+            <option value="lower">Lowercase</option>
+            <option value="upper">UPPERCASE</option>
+            <option value="title">Title Case</option>
+          </select>
+        </div>
+        <div class="field"><label>Remove extra spaces</label>
+          <select id="clean-spaces">
+            <option value="yes">Yes — collapse multiple spaces</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+        <div class="field"><label>Duplicate order handling</label>
+          <select id="dup-handling">
+            <option value="flag">Flag duplicates in output</option>
+            <option value="keep-first">Keep first, flag others</option>
+            <option value="keep-last">Keep last, flag others</option>
+            <option value="remove">Remove all duplicates</option>
+            <option value="report">Report only (don't modify)</option>
+          </select>
+        </div>
+        <div class="field"><label>Remove empty rows</label>
+          <select id="clean-empty">
+            <option value="yes">Yes — skip empty rows</option>
+            <option value="no">No — keep them</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-custom" class="hidden">
+      <p class="help-text" style="margin-bottom:14px">Define custom validation patterns for specific fields.</p>
+      <div id="custom-rules-area"></div>
+      <button class="btn" onclick="addCustomRule()" style="margin-top:10px"><i class="ti ti-plus"></i> Add custom rule</button>
+      <div style="margin-top:20px;padding:12px;background:var(--info-bg);border-radius:var(--radius);font-size:12px;color:var(--info-text)">
+        <strong>Examples:</strong> Email pattern: <code class="mono">^[^@]+@[^@]+\.[a-z]{2,}$</code> | Product ID: <code class="mono">^P\d{3,}$</code>
       </div>
     </div>
 
@@ -332,11 +384,38 @@ function removeCountry(i){countryRules.splice(i,1);renderCountryRules()}
 renderCountryRules();
 
 function switchTab(name,btn){
-  ['phone','datetime','fields','chunks'].forEach(function(t){
+  ['phone','datetime','fields','cleaning','custom','chunks'].forEach(function(t){
     document.getElementById('tab-'+t).classList.toggle('hidden',t!==name);
   });
   document.querySelectorAll('.tab').forEach(function(b){b.classList.remove('active')});
   if(btn)btn.classList.add('active');
+}
+
+var customRules=[];
+function addCustomRule(){
+  customRules.push({field:'',pattern:'',message:''});
+  renderCustomRules();
+}
+function removeCustomRule(i){
+  customRules.splice(i,1);
+  renderCustomRules();
+}
+function renderCustomRules(){
+  var el=document.getElementById('custom-rules-area');
+  if(!customRules.length){el.innerHTML='<p style="font-size:13px;color:var(--text-secondary)">No custom rules added yet.</p>';return}
+  el.innerHTML='';
+  customRules.forEach(function(r,i){
+    var row=document.createElement('div');
+    row.style.cssText='border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:10px';
+    row.innerHTML='<div class="config-grid"><div class="field"><label>Field name</label><input value="'+(r.field||'')+'" placeholder="e.g. product_id"></div><div class="field"><label>Regex pattern</label><input placeholder="e.g. ^[A-Z].*" value="'+(r.pattern||'')+'" style="font-family:var(--mono)"></div></div>'+
+      '<div class="field"><label>Error message</label><input placeholder="e.g. Field must start with uppercase" value="'+(r.message||'')+' "></div>'+
+      '<button class="btn danger sm" onclick="removeCustomRule('+i+')" style="margin-top:8px"><i class="ti ti-trash"></i> Remove</button>';
+    var inputs=row.querySelectorAll('input');
+    inputs[0].onchange=function(){customRules[i].field=this.value};
+    inputs[1].onchange=function(){customRules[i].pattern=this.value};
+    inputs[2].onchange=function(){customRules[i].message=this.value};
+    el.appendChild(row);
+  });
 }
 
 function colIndex(id){
@@ -420,6 +499,64 @@ function validateCurrency(val){
   return null;
 }
 
+function cleanValue(val,caseMode){
+  if(!val)return val;
+  var cleaned=val.toString().trim();
+  if(document.getElementById('clean-spaces').value==='yes')cleaned=cleaned.replace(/\s+/g,' ');
+  if(caseMode==='lower')cleaned=cleaned.toLowerCase();
+  else if(caseMode==='upper')cleaned=cleaned.toUpperCase();
+  else if(caseMode==='title')cleaned=cleaned.replace(/\w\S*/g,function(w){return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()});
+  return cleaned;
+}
+
+function cleanData(data){
+  var doTrim=document.getElementById('clean-trim').value==='yes';
+  var caseMode=document.getElementById('clean-case').value;
+  var removeEmpty=document.getElementById('clean-empty').value==='yes';
+  var caseFields=['product_name','payment_mode'];
+  var cleaned=data.map(function(row){
+    return row.map(function(val,idx){
+      if(!doTrim)return val;
+      var colName=(headers[idx]||'').toLowerCase();
+      var applyCase=caseFields.some(function(f){return colName.includes(f)})?caseMode:'none';
+      return cleanValue(val,applyCase);
+    });
+  }).filter(function(row){
+    if(!removeEmpty)return true;
+    return row.some(function(v){return v&&v.trim()});
+  });
+  return cleaned;
+}
+
+function detectDuplicates(results,colIdx){
+  if(colIdx<0)return{};
+  var seen={},dups={};
+  results.forEach(function(r){
+    var key=r.data[colIdx];
+    if(!key||!key.trim())return;
+    if(!seen[key])seen[key]=[];
+    seen[key].push(r.row);
+  });
+  Object.keys(seen).forEach(function(k){
+    if(seen[k].length>1)dups[k]=seen[k];
+  });
+  return dups;
+}
+
+function validateCustomRules(val,fieldName){
+  var applicable=customRules.filter(function(r){return r.field&&r.pattern&&r.field.toLowerCase()===fieldName.toLowerCase()});
+  var issues=[];
+  applicable.forEach(function(r){
+    try{
+      var regex=new RegExp(r.pattern);
+      if(!regex.test(val||''))issues.push({w:r.message||'Custom rule failed: '+r.pattern});
+    }catch(e){
+      issues.push({w:'Invalid pattern: '+r.pattern});
+    }
+  });
+  return issues;
+}
+
 function runValidation(){
   if(!parsedData.length){alert('No data loaded.');return}
   var btn=document.getElementById('run-btn');
@@ -428,6 +565,7 @@ function runValidation(){
 }
 
 function doValidate(){
+  var cleanedData=cleanData(parsedData);
   var cols={
     orderId:colIndex('col-orderid'),orderDate:colIndex('col-orderdate'),
     orderTime:colIndex('col-ordertime'),phone:colIndex('col-phone'),
@@ -436,10 +574,24 @@ function doValidate(){
     qty:colIndex('col-qty'),price:colIndex('col-price'),
     pay:colIndex('col-pay'),currency:colIndex('col-currency')
   };
-  var results=parsedData.map(function(row,idx){
+  var dups=detectDuplicates(cleanedData.map(function(row,idx){return{row:idx+1,data:row}}),cols.orderId);
+  var dupHandling=document.getElementById('dup-handling').value;
+  var processedDups={};
+  var results=cleanedData.map(function(row,idx){
     var errors=[],warns=[];
     function push(res){if(res){if(res.e)errors.push(res.e);else if(res.w)warns.push(res.w)}}
+    function pushArray(arr){if(arr)arr.forEach(function(item){if(item)if(item.e)errors.push(item.e);else if(item.w)warns.push(item.w)})}
     if(cols.orderId>=0&&!row[cols.orderId])errors.push('Missing order ID');
+    var orderIdVal=cols.orderId>=0?(row[cols.orderId]||''):null;
+    if(orderIdVal&&dups[orderIdVal]){
+      if(dupHandling==='flag')warns.push('Duplicate order ID detected');
+      else if(dupHandling==='keep-first'){
+        if(!processedDups[orderIdVal])processedDups[orderIdVal]=true;
+        else warns.push('Duplicate order ID (keeping first)');
+      }
+      else if(dupHandling==='keep-last')warns.push('Duplicate order ID (newer record)');
+      else if(dupHandling==='remove'){errors.push('Duplicate order ID (will be removed)');return null}
+    }
     if(cols.orderDate>=0)push(validateDate(row[cols.orderDate]));
     if(cols.orderTime>=0&&row[cols.orderTime])push(validateTime(row[cols.orderTime]));
     if(cols.phone>=0)push(validatePhone(row[cols.phone],cols.country>=0?row[cols.country]:''));
@@ -450,15 +602,24 @@ function doValidate(){
     if(cols.price>=0)push(validatePrice(row[cols.price]));
     if(cols.pay>=0)push(validatePayMode(row[cols.pay]));
     if(cols.currency>=0)push(validateCurrency(row[cols.currency]));
+    customRules.forEach(function(rule){
+      if(!rule.field||!rule.pattern)return;
+      headers.forEach(function(h,i){
+        if(h.toLowerCase().includes(rule.field.toLowerCase())){
+          pushArray(validateCustomRules(row[i],h));
+        }
+      });
+    });
     var status=errors.length?'FAIL':warns.length?'WARN':'PASS';
-    return{row:idx+1,orderId:cols.orderId>=0?(row[cols.orderId]||'—'):'Row '+(idx+1),status:status,errors:errors,warns:warns,data:row};
-  });
-  renderResults(results);buildDownloads(results);
+    return{row:idx+1,orderId:orderIdVal||'Row '+(idx+1),status:status,errors:errors,warns:warns,data:row};
+  }).filter(function(r){return r!==null});
+  renderResults(results);buildDownloads(results,cleanedData);
   var btn=document.getElementById('run-btn');
   btn.disabled=false;btn.innerHTML='<i class="ti ti-play"></i> Run validation';
   var pass=results.filter(function(r){return r.status==='PASS'}).length;
   var fail=results.filter(function(r){return r.status==='FAIL'}).length;
-  setStatus('Done — '+pass.toLocaleString()+' passed, '+fail.toLocaleString()+' failed');
+  var dup=Object.keys(dups).length;
+  setStatus('Done — '+pass.toLocaleString()+' passed, '+fail.toLocaleString()+' failed'+(dup?', '+dup+' duplicate groups detected':''));
 }
 
 function renderResults(results){
